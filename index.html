@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>画像→OCR→Markdown (単一HTML)</title>
+    <link rel="stylesheet" href="styles.css" />
+    <!-- Tesseract.js (CDN, v2.x for stable worker API) -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@2.1.5/dist/tesseract.min.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <h1>画像→OCR→Markdown</h1>
+      <p class="subtitle">ビルド不要・ブラウザだけで動作（日本語+英語）</p>
+    </header>
+
+    <main class="container">
+      <section class="uploader" aria-labelledby="uploader-title">
+        <h2 id="uploader-title" class="visually-hidden">画像入力</h2>
+
+        <label for="fileInput" class="input-label">画像ファイル選択</label>
+        <div id="dropZone" class="dropzone" role="button" tabindex="0" aria-controls="fileInput" aria-describedby="drop-desc">
+          <div class="drop-inner">
+            <p class="drop-title">ここに画像をドラッグ＆ドロップ</p>
+            <p id="drop-desc" class="drop-sub">または Enter/Space で選択ダイアログを開く</p>
+            <p class="drop-note">対応: PNG / JPG / GIF / WebP などの画像。複数可。</p>
+          </div>
+        </div>
+        <input id="fileInput" name="files" type="file" accept="image/*" multiple class="hidden-input" />
+
+        <div class="status">
+          <div class="progress-row">
+            <progress id="progress" value="0" max="100" aria-describedby="progress-pct"></progress>
+            <span id="progress-pct" class="progress-pct" aria-live="polite">0%</span>
+          </div>
+          <div id="current-file" class="current-file" aria-live="polite"></div>
+        </div>
+
+        <div id="errors" class="errors" aria-live="polite" aria-atomic="false"></div>
+      </section>
+
+      <section class="output" aria-labelledby="output-title">
+        <h2 id="output-title">出力</h2>
+        <div class="toolbar">
+          <button id="copyBtn" type="button" disabled>コピー</button>
+          <button id="saveBtn" type="button" disabled>.md 保存</button>
+          <span class="lang-note">OCR: <code>jpn+eng</code></span>
+        </div>
+        <textarea id="result" class="result" rows="18" spellcheck="false" aria-label="Markdown 出力"></textarea>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <small>
+        Web Worker 利用 / 画像は長辺約 2000px に縮小後に OCR。モデル: tessdata 4.0.0。
+      </small>
+    </footer>
+  </body>
+  </html>
+
