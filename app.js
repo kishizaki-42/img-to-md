@@ -102,6 +102,41 @@
     fileInput.value = '';
   });
 
+  // クリップボード貼り付け（window 単位）
+  window.addEventListener('paste', (e) => {
+    const dt = e.clipboardData;
+    if (!dt) return;
+
+    // dt.files を優先して画像を抽出
+    let images = [...(dt.files || [])].filter(isImageFile);
+
+    // 見つからなければ dt.items から取得
+    if (images.length === 0 && dt.items && dt.items.length) {
+      images = [...dt.items]
+        .map((it) => (it.kind === 'file' ? it.getAsFile() : null))
+        .filter(Boolean)
+        .filter(isImageFile);
+    }
+
+    if (images.length > 0) {
+      // 画像がある場合は標準貼り付けを抑制し、既存フローへ
+      e.preventDefault();
+      handleFiles(images);
+      return;
+    }
+
+    // 非画像のみの場合は、テキスト入力を邪魔しない条件でエラー表示
+    const ae = document.activeElement;
+    const tag = (ae && ae.tagName) || '';
+    const isEditable =
+      (tag === 'TEXTAREA') ||
+      (tag === 'INPUT') ||
+      (ae && ae.isContentEditable === true);
+    if (!isEditable) {
+      appendError('クリップボードに画像が見つかりません。');
+    }
+  });
+
   function isImageFile(f) { return f && f.type.startsWith('image/'); }
 
   async function handleFiles(files) {
