@@ -1,3 +1,6 @@
+[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Open%20Site-2ea44f?logo=githubpages)](https://kishizaki-42.github.io/img-to-md/)
+公開URL: https://kishizaki-42.github.io/img-to-md/
+
 # 画像→OCR→Markdown（単一HTML）
 
 ビルド無し・ブラウザのみで動く、画像からテキストを OCR して Markdown 整形するツールです。Tesseract.js（Web Worker）を利用し、日本語+英語の同時認識に対応します。
@@ -56,4 +59,3 @@
 3. 数分後、`https://<ユーザ名>.github.io/<リポジトリ名>/` で公開されます。
 
 更新時は、`index.html`・`app.js` などを変更して push すれば自動で反映されます。
-
