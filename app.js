@@ -18,11 +18,13 @@
   const resultEl = $('#result');
   const copyBtn = $('#copyBtn');
   const saveBtn = $('#saveBtn');
+  const cancelBtn = $('#cancelBtn');
   const errorsEl = $('#errors');
 
   // --- Tesseract worker (lazy init) ---
   let worker; // actual worker instance
   let workerReadyPromise; // promise that resolves when ready
+  let cancelRequested = false; // user-cancel flag
 
   function initWorkerOnce() {
     if (workerReadyPromise) return workerReadyPromise;
@@ -78,6 +80,7 @@
     resultEl.value = '';
     copyBtn.disabled = true;
     saveBtn.disabled = true;
+    cancelBtn.disabled = true;
   }
 
   // --- File intake ---
@@ -103,6 +106,7 @@
 
   async function handleFiles(files) {
     resetUI();
+    cancelRequested = false;
     try {
       await initWorkerOnce();
     } catch (e) {
@@ -117,7 +121,18 @@
     const total = files.length;
     let finished = 0;
 
+    // Enable cancel button during OCR
+    cancelBtn.disabled = false;
+    const onCancelClick = async () => {
+      if (cancelRequested) return;
+      cancelRequested = true;
+      setCurrentFile('キャンセル要求中…');
+      try { await terminateWorkerSilently(); } catch (_) {}
+    };
+    cancelBtn.addEventListener('click', onCancelClick, { once: true });
+
     for (const file of files) {
+      if (cancelRequested) break;
       setCurrentFile(file.name);
       setProgress(Math.round((finished / total) * 100));
       try {
@@ -126,6 +141,11 @@
         const md = toMarkdown(data.text || '');
         outputs.push(md.trim());
       } catch (e) {
+        // If canceled mid-task, exit the loop gracefully
+        if (cancelRequested) {
+          appendError('ユーザー操作により処理を中断しました。');
+          break;
+        }
         console.error(e);
         appendError(`エラー (${file.name}): ${e.message || e}`);
         // Keep going; add a placeholder so image boundaries are preserved
@@ -140,7 +160,8 @@
     resultEl.value = joined + (joined.endsWith('\n') ? '' : '\n');
     copyBtn.disabled = resultEl.value.trim().length === 0;
     saveBtn.disabled = copyBtn.disabled;
-    setCurrentFile('完了');
+    setCurrentFile(cancelRequested ? 'キャンセルしました' : '完了');
+    cancelBtn.disabled = true;
   }
 
   // --- Image prep: resize if longer edge > maxSide ---
@@ -233,6 +254,18 @@
   }
 
   // --- Actions ---
+  async function terminateWorkerSilently() {
+    try {
+      if (worker && typeof worker.terminate === 'function') {
+        await worker.terminate();
+      }
+    } finally {
+      // Reset worker so next run re-inits cleanly
+      worker = undefined;
+      workerReadyPromise = undefined;
+    }
+  }
+
   copyBtn.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(resultEl.value);
@@ -267,4 +300,3 @@
     return `${yyyy}${MM}${dd}-${HH}${mm}`;
   }
 })();
-
